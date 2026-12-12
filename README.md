@@ -2,6 +2,9 @@
 
 CineMatch is a full-stack machine learning web application built with **Flask**, **MySQL**, **Bootstrap 5**, **Chart.js**, and **Scikit-learn** that delivers personalized movie recommendations across **international and Indian cinema** (**English, Hindi, Kannada, Telugu, Tamil, and Malayalam**).
 
+live demo
+click here to explore CineMatch : https://cinematch-personalized-movie-oasx.onrender.com
+
 ---
 
 ## Table of Contents
