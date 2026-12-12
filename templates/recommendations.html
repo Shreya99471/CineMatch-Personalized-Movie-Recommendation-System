@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Personalized Recommendations — CineMatch{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Personalized Recommendations</h2>
+    <p class="text-secondary mb-0">
+      Tune the Hybrid Engine weights and explore Content-Based, Collaborative, and Cold-Start recommendations.
+    </p>
+  </div>
+</div>
+
+<!-- Controls Panel -->
+<form method="GET" action="{{ url_for('recommendations.recommendations_page') }}" class="cm-card p-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Algorithm Mode</label>
+      <select name="mode" class="form-select">
+        <option value="hybrid" {% if rec_meta.mode == 'hybrid' %}selected{% endif %}>Hybrid (Content + Collaborative)</option>
+        <option value="content" {% if rec_meta.mode == 'content' %}selected{% endif %}>Content-Based Only</option>
+        <option value="collaborative" {% if rec_meta.mode == 'collaborative' %}selected{% endif %}>Collaborative Only</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-secondary">Language</label>
+      <select name="language" class="form-select">
+        <option value="">All Languages</option>
+        {% for lang in languages %}
+          <option value="{{ lang }}" {% if selected_language|lower == lang|lower %}selected{% endif %}>{{ lang }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-secondary">Genre</label>
+      <select name="genre" class="form-select">
+        <option value="">All Genres</option>
+        {% for g in genres %}
+          <option value="{{ g }}" {% if selected_genre|lower == g|lower %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-secondary">Content Weight (<span id="cwLabel">{{ rec_meta.content_weight }}</span>)</label>
+      <input type="range" class="form-range" name="content_weight" id="cwSlider" min="0" max="1" step="0.1" value="{{ rec_meta.content_weight }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-secondary">Collab Weight (<span id="cfwLabel">{{ rec_meta.collaborative_weight }}</span>)</label>
+      <input type="range" class="form-range" name="cf_weight" id="cfwSlider" min="0" max="1" step="0.1" value="{{ rec_meta.collaborative_weight }}">
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-cm-primary">Apply</button>
+    </div>
+  </div>
+
+  <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex flex-wrap gap-3 small text-secondary">
+    <span><strong>Your Ratings:</strong> {{ rec_meta.user_rating_count }}</span>
+    <span><strong>CF Status:</strong>
+      {% if rec_meta.cf_available_for_user %}
+        <span class="text-success">Active ({{ rec_meta.neighbors_used }} similar users)</span>
+      {% else %}
+        <span class="text-warning">{{ rec_meta.cf_status_reason }} — Cold-Start Fallback Active</span>
+      {% endif %}
+    </span>
+  </div>
+</form>
+
+{% if recommendations %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for rec in recommendations %}
+      {% set movie = rec.movie %}
+      {% set in_wl = movie.movie_id in watchlist_ids %}
+      {% set placeholder_url = url_for('static', filename='images/poster_placeholder.svg') %}
+      {% set svg_poster = url_for('movies.movie_poster_svg', movie_id=movie.movie_id) %}
+      <div class="col">
+        <div class="cm-card h-100 p-3 d-flex flex-column">
+          <div class="d-flex gap-3 mb-3">
+            <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="flex-shrink-0" style="width: 95px;">
+              <img
+                src="{{ movie.poster_url if movie.poster_url else svg_poster }}"
+                onerror="this.onerror=null;this.src='{{ placeholder_url }}';"
+                alt="{{ movie.title }}"
+                class="w-100 rounded-3"
+                style="aspect-ratio: 2/3; object-fit: cover;"
+              >
+            </a>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="fw-bold text-white fs-6">
+                  {{ movie.title }}
+                </a>
+                <span class="badge text-bg-warning text-dark">{{ rec.match_percent }}%</span>
+              </div>
+              <div class="small text-secondary mb-2">
+                {{ movie.language }} · {{ movie.release_year or 'N/A' }}
+                {% if movie.average_rating is not none %} · ★ {{ movie.average_rating }}{% endif %}
+              </div>
+              <div class="mb-2">
+                {% for g in movie.genres[:3] %}
+                  <span class="genre-chip">{{ g }}</span>
+                {% endfor %}
+              </div>
+              <div class="small text-info">{{ rec.reason }}</div>
+            </div>
+          </div>
+
+          <!-- Score breakdown -->
+          <div class="mt-auto pt-2 border-top border-secondary border-opacity-25">
+            <div class="d-flex justify-content-between small text-secondary mb-1">
+              <span>Content Match: {{ (rec.content_score * 100)|round(0)|int }}%</span>
+              <span>
+                CF Score:
+                {% if rec.cf_available %}
+                  {{ (rec.collaborative_score * 100)|round(0)|int }}% (pred {{ rec.predicted_stars }}★)
+                {% else %}
+                  N/A (No rating data)
+                {% endif %}
+              </span>
+            </div>
+            <div class="score-bar-track mb-3">
+              <div class="score-bar-fill" style="width: {{ rec.match_percent }}%;"></div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="btn btn-sm btn-cm-primary flex-grow-1">View &amp; Rate</a>
+              <button type="button" class="btn btn-sm btn-cm-outline btn-watchlist js-watchlist-toggle {% if in_wl %}active{% endif %}" data-movie-id="{{ movie.movie_id }}">
+                <span class="wl-label">{{ 'In Watchlist' if in_wl else 'Watchlist' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cm-card p-5 text-center text-secondary">
+    <h5 class="text-white">No Recommendations Available Yet</h5>
+    <p class="mb-3">
+      {% if rec_meta.mode == 'collaborative' and not rec_meta.cf_available_for_user %}
+        Collaborative Filtering requires at least 3 ratings from you and overlapping ratings in the database. Try Hybrid mode or rate a few movies first!
+      {% else %}
+        Try broadening your language/genre filters or importing movies into the catalogue.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('movies.explore_page') }}" class="btn btn-cm-primary">Explore Movies</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const cw = document.getElementById("cwSlider");
+  const cfw = document.getElementById("cfwSlider");
+  const cwL = document.getElementById("cwLabel");
+  const cfwL = document.getElementById("cfwLabel");
+  if (cw && cfw) {
+    cw.addEventListener("input", () => {
+      cwL.textContent = cw.value;
+      const comp = (1 - Number(cw.value)).toFixed(1);
+      cfw.value = comp;
+      cfwL.textContent = comp;
+    });
+    cfw.addEventListener("input", () => {
+      cfwL.textContent = cfw.value;
+      const comp = (1 - Number(cfw.value)).toFixed(1);
+      cw.value = comp;
+      cwL.textContent = comp;
+    });
+  }
+</script>
+{% endblock %}

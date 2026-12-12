@@ -1,0 +1,49 @@
+{% set placeholder_url = url_for('static', filename='images/poster_placeholder.svg') %}
+{% set svg_poster = url_for('movies.movie_poster_svg', movie_id=movie.movie_id) %}
+{% set in_wl = movie.movie_id in (watchlist_ids or []) %}
+<div class="movie-card">
+  <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="movie-poster-wrap d-block">
+    <img
+      src="{{ movie.poster_url if movie.poster_url else svg_poster }}"
+      onerror="this.onerror=null;this.src='{{ placeholder_url }}';"
+      alt="{{ movie.title }} poster"
+      class="movie-poster"
+      loading="lazy"
+    >
+    <div class="poster-overlay-top">
+      <span class="lang-pill">{{ movie.language }}</span>
+      <span class="rating-pill">
+        <i class="bi bi-star-fill me-1"></i>
+        {{ movie.average_rating if movie.average_rating is not none else 'N/A' }}
+      </span>
+    </div>
+  </a>
+  <div class="movie-card-body">
+    <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="movie-title text-white">
+      {{ movie.title }}
+    </a>
+    <div class="movie-meta">
+      {{ movie.release_year if movie.release_year else 'Year N/A' }}
+      {% if movie.runtime %} · {{ movie.runtime }} min{% endif %}
+    </div>
+    <div class="mb-3">
+      {% for g in movie.genres[:3] %}
+        <span class="genre-chip">{{ g }}</span>
+      {% endfor %}
+    </div>
+    <div class="mt-auto d-flex gap-2">
+      <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="btn btn-sm btn-cm-primary flex-grow-1">
+        View Details
+      </a>
+      <button
+        type="button"
+        class="btn btn-sm btn-cm-outline btn-watchlist js-watchlist-toggle {% if in_wl %}active{% endif %}"
+        data-movie-id="{{ movie.movie_id }}"
+        title="Toggle Watchlist"
+      >
+        <i class="bi bi-bookmark-heart"></i>
+        <span class="wl-label d-none d-sm-inline">{{ 'In Watchlist' if in_wl else 'Watchlist' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

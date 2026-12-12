@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}CineMatch — Discover Movies Tailored to Your Taste{% endblock %}
+
+{% block content %}
+<section class="cm-hero mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge rounded-pill text-bg-danger px-3 py-2 mb-3">
+        Hybrid ML Recommendation Engine
+      </span>
+      <h1 class="display-5 fw-bold mb-3">
+        Personalized Cinema Across <span style="color: var(--cm-gold);">Global &amp; Indian</span> Languages
+      </h1>
+      <p class="lead text-secondary mb-4">
+        CineMatch combines TF-IDF Content-Based Filtering and Sparse User-Based Collaborative Filtering
+        to recommend movies tailored to your ratings, genres, and preferred languages — including
+        English, Hindi, Kannada, Telugu, Tamil, and Malayalam.
+      </p>
+      <div class="d-flex flex-wrap gap-3">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard.dashboard_page') }}" class="btn btn-cm-primary btn-lg px-4">
+            Open My Dashboard <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{{ url_for('recommendations.recommendations_page') }}" class="btn btn-cm-outline btn-lg px-4">
+            View Recommendations
+          </a>
+        {% else %}
+          <a href="{{ url_for('auth.register_page') }}" class="btn btn-cm-primary btn-lg px-4">
+            Get Started <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+          <a href="{{ url_for('movies.explore_page') }}" class="btn btn-cm-outline btn-lg px-4">
+            Explore Catalogue ({{ total_movies }} Movies)
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="cm-card p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2 text-warning"></i>How CineMatch Recommends</h5>
+        <div class="mb-3">
+          <div class="fw-semibold text-white">1. Content-Based Filtering (TF-IDF + Cosine)</div>
+          <div class="small text-secondary">Analyzes genres, descriptions, release era, and language tags to find metadata matches.</div>
+        </div>
+        <div class="mb-3">
+          <div class="fw-semibold text-white">2. Collaborative Filtering (MovieLens 1M)</div>
+          <div class="small text-secondary">Identifies like-minded viewers from sparse mean-centered user-item rating matrices.</div>
+        </div>
+        <div>
+          <div class="fw-semibold text-white">3. Configurable Hybrid Engine + Cold-Start</div>
+          <div class="small text-secondary">Blends Content &amp; Collaborative scores with transparent fallbacks for new users and unrated regional films.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Supported Languages</h3>
+    <a href="{{ url_for('movies.explore_page') }}" class="text-warning small fw-semibold">Browse All &rarr;</a>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for lang in supported_languages %}
+      <a href="{{ url_for('movies.explore_page', language=lang) }}" class="btn btn-cm-outline px-3 py-2">
+        <i class="bi bi-translate me-1 text-warning"></i>{{ lang }}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Featured Movies</h3>
+    <a href="{{ url_for('movies.explore_page') }}" class="text-warning small fw-semibold">Explore Catalogue &rarr;</a>
+  </div>
+  {% if featured_movies %}
+    <div class="row row-cols-2 row-cols-md-4 g-4">
+      {% for movie in featured_movies %}
+        <div class="col">
+          {% include "partials/movie_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cm-card p-4 text-center">
+      <h5 class="fw-bold">No Movies Imported Yet</h5>
+      <p class="text-secondary mb-3">
+        Import MovieLens 1M (`movies.dat`, `ratings.dat`, `users.dat`) or upload a real movie CSV / TMDB metadata to populate your catalogue.
+      </p>
+      <a href="{{ url_for('auth.register_page') }}" class="btn btn-cm-primary">Create Account &amp; Import Data</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

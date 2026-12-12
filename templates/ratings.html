@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}My Ratings — CineMatch{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">My Ratings</h2>
+    <p class="text-secondary mb-0">
+      {{ ratings|length }} movies rated · Average score given: <strong class="text-warning">{{ avg_given }}★</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('recommendations.recommendations_page') }}" class="btn btn-cm-primary">Refresh Recommendations</a>
+</div>
+
+{% if ratings %}
+  <div class="cm-card p-3">
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead>
+          <tr class="text-secondary small">
+            <th>Movie</th>
+            <th>Language</th>
+            <th>Genres</th>
+            <th>Your Rating</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in ratings %}
+            <tr data-rating-row>
+              <td>
+                <a href="{{ url_for('movies.movie_details_page', movie_id=r.movie_id) }}" class="fw-semibold text-white">
+                  {{ r.movie.title if r.movie else 'Movie #' ~ r.movie_id }}
+                </a>
+                <div class="small text-secondary">{{ r.movie.release_year if r.movie and r.movie.release_year else '' }}</div>
+              </td>
+              <td><span class="badge text-bg-secondary">{{ r.movie.language if r.movie else '' }}</span></td>
+              <td class="small text-secondary">{{ r.movie.genres_text if r.movie else '' }}</td>
+              <td>
+                <div class="star-rating-widget d-flex align-items-center" data-movie-id="{{ r.movie_id }}">
+                  {% for star in range(1, 6) %}
+                    <button
+                      type="button"
+                      class="star-btn fs-5 {% if star <= r.rating %}filled{% endif %}"
+                      data-rating="{{ star }}"
+                    >{{ '&#9733;'|safe if star <= r.rating else '&#9734;'|safe }}</button>
+                  {% endfor %}
+                  <span class="js-rating-status small text-warning ms-2">Your rating: {{ r.rating }}/5</span>
+                </div>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger js-delete-rating"
+                  data-movie-id="{{ r.movie_id }}"
+                  data-remove-row="true"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="cm-card p-5 text-center">
+    <h5 class="fw-bold">No Ratings Yet</h5>
+    <p class="text-secondary mb-3">Rate movies from 1 to 5 stars so CineMatch can learn your taste and run collaborative filtering.</p>
+    <a href="{{ url_for('movies.explore_page') }}" class="btn btn-cm-primary">Find Movies to Rate</a>
+  </div>
+{% endif %}
+{% endblock %}

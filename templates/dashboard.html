@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CineMatch{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+  <div>
+    <h2 class="fw-bold mb-1">Welcome back, {{ current_user.full_name or current_user.username }}!</h2>
+    <p class="text-secondary mb-0">
+      Preferred Languages:
+      {% for lang in analytics.preferred_languages %}
+        <span class="badge text-bg-secondary me-1">{{ lang }}</span>
+      {% endfor %}
+      {% if analytics.favorite_genres %}
+        · Favorite Genres:
+        {% for g in analytics.favorite_genres[:4] %}
+          <span class="badge text-bg-dark border border-secondary me-1">{{ g }}</span>
+        {% endfor %}
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('recommendations.recommendations_page') }}" class="btn btn-cm-primary">
+      <i class="bi bi-stars me-1"></i>Tune Recommendations
+    </a>
+    <a href="{{ url_for('dashboard.profile_page') }}" class="btn btn-cm-outline">
+      <i class="bi bi-sliders me-1"></i>Edit Preferences
+    </a>
+  </div>
+</div>
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Catalogue Movies</div>
+      <div class="stat-value text-white mt-1">{{ analytics.total_movies }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Movies Rated</div>
+      <div class="stat-value text-warning mt-1">{{ analytics.rated_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Watchlist Count</div>
+      <div class="stat-value text-info mt-1">{{ analytics.watchlist_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Engine Mode</div>
+      <div class="stat-value fs-5 text-success mt-2">
+        {{ 'Hybrid CF + Content' if rec_meta.cf_available_for_user else 'Cold-Start / Content' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js Analytics -->
+<div class="row g-4 mb-5">
+  <div class="col-lg-4">
+    <div class="cm-card p-3 h-100">
+      <h6 class="fw-bold mb-3">Genre Distribution of Rated Movies</h6>
+      <canvas id="genreDistributionChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cm-card p-3 h-100">
+      <h6 class="fw-bold mb-3">Language Activity &amp; Preferences</h6>
+      <canvas id="languagePreferenceChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cm-card p-3 h-100">
+      <h6 class="fw-bold mb-3">Monthly Rating Activity</h6>
+      <canvas id="monthlyActivityChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Recommended for You -->
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="fw-bold mb-0">Recommended for You</h4>
+      <div class="small text-secondary">
+        {% if rec_meta.cf_available_for_user %}
+          Hybrid engine active ({{ (rec_meta.content_weight * 100)|int }}% Content + {{ (rec_meta.collaborative_weight * 100)|int }}% Collaborative · {{ rec_meta.neighbors_used }} similar users)
+        {% else %}
+          Cold-start personalization active based on your languages &amp; genres (rate {{ 3 - rec_meta.user_rating_count if rec_meta.user_rating_count < 3 else 0 }} more movies to unlock Collaborative Filtering)
+        {% endif %}
+      </div>
+    </div>
+    <a href="{{ url_for('recommendations.recommendations_page') }}" class="text-warning small fw-semibold">See All &rarr;</a>
+  </div>
+  {% if recommended %}
+    <div class="row row-cols-2 row-cols-md-4 g-4">
+      {% for rec in recommended[:4] %}
+        {% set movie = rec.movie %}
+        <div class="col">
+          {% include "partials/movie_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cm-card p-4 text-secondary">
+      No movies available in the catalogue yet. Import MovieLens 1M or add movies via CSV/TMDB in your <a href="{{ url_for('dashboard.profile_page') }}" class="text-warning">Profile</a>.
+    </div>
+  {% endif %}
+</section>
+
+<!-- Trending Movies -->
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Trending Movies</h4>
+    <a href="{{ url_for('movies.explore_page', sort='popularity') }}" class="text-warning small fw-semibold">View More &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-4 g-4">
+    {% for movie in trending_movies[:4] %}
+      <div class="col">{% include "partials/movie_card.html" %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Popular Movies -->
+{% if popular_movies %}
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Top Rated Movies</h4>
+    <a href="{{ url_for('movies.explore_page', sort='rating') }}" class="text-warning small fw-semibold">View More &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-4 g-4">
+    {% for movie in popular_movies[:4] %}
+      <div class="col">{% include "partials/movie_card.html" %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Recently Added Movies -->
+{% if recent_movies %}
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Recently Added Movies</h4>
+    <a href="{{ url_for('movies.explore_page', sort='newest') }}" class="text-warning small fw-semibold">View More &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-4 g-4">
+    {% for movie in recent_movies[:4] %}
+      <div class="col">{% include "partials/movie_card.html" %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Browse by Language & Genre + Recent Rating Activity -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="cm-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Browse by Language</h5>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        {% for lang in languages %}
+          <a href="{{ url_for('movies.explore_page', language=lang) }}" class="btn btn-sm btn-cm-outline px-3">{{ lang }}</a>
+        {% endfor %}
+      </div>
+      <h5 class="fw-bold mb-3">Browse by Genre</h5>
+      <div class="d-flex flex-wrap gap-2">
+        {% for g in genres[:18] %}
+          <a href="{{ url_for('movies.explore_page', genre=g) }}" class="badge text-bg-dark border border-secondary px-3 py-2">{{ g }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="cm-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Rating Activity</h5>
+        <a href="{{ url_for('ratings.ratings_page') }}" class="small text-warning">Manage &rarr;</a>
+      </div>
+      {% if analytics.recent_ratings %}
+        <div class="list-group list-group-flush">
+          {% for r in analytics.recent_ratings %}
+            <a href="{{ url_for('movies.movie_details_page', movie_id=r.movie_id) }}"
+               class="list-group-item list-group-item-action bg-transparent text-white border-secondary border-opacity-25 px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold">{{ r.movie.title if r.movie else 'Movie #' ~ r.movie_id }}</div>
+                <div class="small text-secondary">{{ r.movie.language if r.movie else '' }}</div>
+              </div>
+              <span class="rating-pill"><i class="bi bi-star-fill me-1"></i>{{ r.rating }}/5</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small mb-0">You haven't rated any movies yet. Explore movies and rate them 1-5 stars to improve your collaborative recommendations!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initDashboardCharts({{ analytics | tojson }});
+  });
+</script>
+{% endblock %}

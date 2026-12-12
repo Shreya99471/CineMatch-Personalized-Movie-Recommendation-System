@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Register — CineMatch{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="cm-card p-4 p-md-5">
+      <h2 class="fw-bold mb-1">Create Your CineMatch Account</h2>
+      <p class="text-secondary mb-4">Tell us your preferred languages and favorite genres to personalize recommendations from day one.</p>
+
+      <form method="POST" action="{{ url_for('auth.register_page') }}" novalidate>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label">Username *</label>
+            <input type="text" name="username" class="form-control" required minlength="3" maxlength="40"
+                   value="{{ form_data.get('username', '') }}" placeholder="e.g., arjun_kumar">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="full_name" class="form-control"
+                   value="{{ form_data.get('full_name', '') }}" placeholder="Optional">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Email Address *</label>
+            <input type="email" name="email" class="form-control" required
+                   value="{{ form_data.get('email', '') }}" placeholder="you@example.com">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Password *</label>
+            <input type="password" name="password" class="form-control" required minlength="6" placeholder="Minimum 6 characters">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Confirm Password *</label>
+            <input type="password" name="confirm_password" class="form-control" required minlength="6" placeholder="Repeat password">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Preferred Languages</label>
+          <div>
+            {% set selected_langs = form_data.get('preferred_languages', ['English']) %}
+            {% for lang in languages %}
+              <input class="pill-check-input" type="checkbox" name="preferred_languages" value="{{ lang }}" id="regLang_{{ loop.index }}"
+                     {% if lang in selected_langs %}checked{% endif %}>
+              <label class="pill-check-label" for="regLang_{{ loop.index }}">{{ lang }}</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Favorite Genres</label>
+          <div>
+            {% set selected_genres = form_data.get('favorite_genres', []) %}
+            {% for g in genres %}
+              <input class="pill-check-input" type="checkbox" name="favorite_genres" value="{{ g }}" id="regGenre_{{ loop.index }}"
+                     {% if g in selected_genres %}checked{% endif %}>
+              <label class="pill-check-label" for="regGenre_{{ loop.index }}">{{ g }}</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-cm-primary w-100 py-2 fs-6">Create Account &amp; Start Exploring</button>
+      </form>
+
+      <div class="text-center mt-4 small text-secondary">
+        Already have an account? <a href="{{ url_for('auth.login_page') }}" class="text-warning fw-semibold">Sign in here</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

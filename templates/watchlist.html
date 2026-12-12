@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Watchlist — CineMatch{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">My Watchlist</h2>
+    <p class="text-secondary mb-0">Movies saved to watch later ({{ items|length }})</p>
+  </div>
+  <a href="{{ url_for('movies.explore_page') }}" class="btn btn-cm-outline">Browse Catalogue</a>
+</div>
+
+{% if items %}
+  <div class="row row-cols-2 row-cols-md-4 g-4">
+    {% for item in items %}
+      {% set movie = item.movie %}
+      {% set placeholder_url = url_for('static', filename='images/poster_placeholder.svg') %}
+      {% set svg_poster = url_for('movies.movie_poster_svg', movie_id=movie.movie_id) %}
+      <div class="col" data-watchlist-card>
+        <div class="movie-card">
+          <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="movie-poster-wrap d-block">
+            <img
+              src="{{ movie.poster_url if movie.poster_url else svg_poster }}"
+              onerror="this.onerror=null;this.src='{{ placeholder_url }}';"
+              alt="{{ movie.title }}"
+              class="movie-poster"
+            >
+            <div class="poster-overlay-top">
+              <span class="lang-pill">{{ movie.language }}</span>
+              <span class="rating-pill"><i class="bi bi-star-fill me-1"></i>{{ movie.average_rating if movie.average_rating is not none else 'N/A' }}</span>
+            </div>
+          </a>
+          <div class="movie-card-body">
+            <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="movie-title text-white">{{ movie.title }}</a>
+            <div class="movie-meta">{{ movie.release_year or 'Year N/A' }}</div>
+            <div class="mb-3">
+              {% for g in movie.genres[:3] %}
+                <span class="genre-chip">{{ g }}</span>
+              {% endfor %}
+            </div>
+            <div class="mt-auto d-flex gap-2">
+              <a href="{{ url_for('movies.movie_details_page', movie_id=movie.movie_id) }}" class="btn btn-sm btn-cm-primary flex-grow-1">Details</a>
+              <button type="button" class="btn btn-sm btn-outline-danger js-watchlist-toggle active" data-movie-id="{{ movie.movie_id }}" data-remove-card="true">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cm-card p-5 text-center">
+    <h5 class="fw-bold">Your Watchlist is Empty</h5>
+    <p class="text-secondary mb-3">Save movies from Explore or Recommendations to keep track of what you want to watch next.</p>
+    <a href="{{ url_for('movies.explore_page') }}" class="btn btn-cm-primary">Explore Movies</a>
+  </div>
+{% endif %}
+{% endblock %}

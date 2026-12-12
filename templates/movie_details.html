@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} — CineMatch{% endblock %}
+
+{% block content %}
+{% set placeholder_url = url_for('static', filename='images/poster_placeholder.svg') %}
+{% set svg_poster = url_for('movies.movie_poster_svg', movie_id=movie.movie_id) %}
+<div class="cm-card p-4 p-md-5 mb-5">
+  <div class="row g-4 align-items-start">
+    <div class="col-md-4 col-lg-3">
+      <div class="movie-poster-wrap rounded-4 overflow-hidden border border-secondary border-opacity-25">
+        <img
+          src="{{ movie.poster_url if movie.poster_url else svg_poster }}"
+          onerror="this.onerror=null;this.src='{{ placeholder_url }}';"
+          alt="{{ movie.title }}"
+          class="movie-poster"
+        >
+      </div>
+    </div>
+
+    <div class="col-md-8 col-lg-9">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge text-bg-danger">{{ movie.language }}</span>
+        {% if movie.release_year %}
+          <span class="badge text-bg-secondary">{{ movie.release_year }}</span>
+        {% endif %}
+        {% if movie.runtime %}
+          <span class="badge text-bg-dark border border-secondary">{{ movie.runtime }} min</span>
+        {% endif %}
+        <span class="badge text-bg-dark border border-secondary">Source: {{ movie.metadata_source }}</span>
+      </div>
+
+      <h1 class="fw-bold mb-1">{{ movie.title }}</h1>
+      {% if movie.original_title and movie.original_title != movie.title %}
+        <div class="text-secondary mb-3">Original Title: {{ movie.original_title }}</div>
+      {% endif %}
+
+      <div class="mb-3">
+        {% for g in movie.genres %}
+          <span class="genre-chip">{{ g }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-4 mb-4">
+        <div>
+          <div class="small text-secondary">Community Rating</div>
+          <div id="movieAvgRating" class="fs-5 fw-bold text-warning">
+            {% if movie.average_rating is not none %}
+              {{ movie.average_rating }} / 5 ({{ movie.rating_count }} ratings)
+            {% else %}
+              No ratings yet
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="small text-secondary">Popularity Score</div>
+          <div class="fs-5 fw-bold text-white">{{ movie.popularity }}</div>
+        </div>
+      </div>
+
+      <p class="text-light opacity-75 mb-4">
+        {{ movie.description if movie.description else 'No synopsis provided yet for this title.' }}
+      </p>
+
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <button
+          type="button"
+          class="btn btn-cm-outline btn-watchlist js-watchlist-toggle px-4 py-2 {% if in_watchlist %}active{% endif %}"
+          data-movie-id="{{ movie.movie_id }}"
+        >
+          <i class="bi bi-bookmark-heart me-1"></i>
+          <span class="wl-label">{{ 'In Watchlist' if in_watchlist else 'Add to Watchlist' }}</span>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary border-opacity-25">
+        <div class="fw-semibold mb-2">Rate This Movie (1–5 Stars)</div>
+        {% if current_user %}
+          <div class="star-rating-widget d-flex flex-wrap align-items-center gap-2" data-movie-id="{{ movie.movie_id }}">
+            <div>
+              {% for star in range(1, 6) %}
+                <button
+                  type="button"
+                  class="star-btn {% if user_rating and star <= user_rating %}filled{% endif %}"
+                  data-rating="{{ star }}"
+                  aria-label="Rate {{ star }} stars"
+                >{{ '&#9733;'|safe if user_rating and star <= user_rating else '&#9734;'|safe }}</button>
+              {% endfor %}
+            </div>
+            <span class="js-rating-status small text-warning ms-2">
+              {{ 'Your rating: ' ~ user_rating ~ '/5' if user_rating else 'Click a star to rate' }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger ms-auto js-delete-rating {% if not user_rating %}d-none{% endif %}"
+              data-movie-id="{{ movie.movie_id }}"
+            >
+              Remove Rating
+            </button>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login_page', next=request.full_path) }}" class="btn btn-sm btn-cm-primary">
+            Sign in to rate this movie
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Similar Movies (Content-Based Filtering) -->
+<section>
+  <div class="mb-3">
+    <h3 class="fw-bold mb-1">Similar Movies (Content-Based TF-IDF)</h3>
+    <p class="text-secondary small mb-0">Computed dynamically via cosine similarity over genres, language, release era, and synopsis.</p>
+  </div>
+  {% if similar_movies %}
+    <div class="row row-cols-2 row-cols-md-4 g-4">
+      {% for item in similar_movies %}
+        {% set movie = item.movie %}
+        <div class="col">
+          <div class="position-relative h-100">
+            {% include "partials/movie_card.html" %}
+            <div class="position-absolute bottom-0 end-0 m-2 badge text-bg-dark border border-warning text-warning" style="z-index: 2;">
+              {{ item.match_percent }}% similar
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cm-card p-4 text-secondary">
+      Not enough catalogue metadata yet to compute similar movies.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
